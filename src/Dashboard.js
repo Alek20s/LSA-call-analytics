@@ -37,6 +37,19 @@ function Dashboard() {
 
   const h = React.createElement;
 
+  const axisTick = {
+    fontSize: 36,
+    fontWeight: 700,
+    fill: '#111827'
+  };
+
+  const tableTextStyle = {
+    fontSize: '38.4px',
+    lineHeight: 1.5,
+    padding: '16px'
+  };
+
+  // Fetch call records
   useEffect(() => {
     fetchCalls()
       .then(data => {
@@ -48,7 +61,6 @@ function Dashboard() {
         );
 
         console.log('First API record:', data[0]);
-
         setCalls(data);
       })
       .catch(() => setError('Failed to load call records'))
@@ -82,7 +94,8 @@ function Dashboard() {
   const totalCalls = calls.length;
 
   const totalCost = calls.reduce(
-    (sum, call) => sum + Number(call.callCost || 0), 0
+    (sum, call) => sum + Number(call.callCost || 0),
+    0
   );
 
   const averageCost = totalCalls ? totalCost / totalCalls : 0;
@@ -134,6 +147,7 @@ function Dashboard() {
 
   calls.forEach(call => {
     const city = call.city || 'Unknown';
+
     cityCosts[city] = (cityCosts[city] || 0) +
       Number(call.callCost || 0);
   });
@@ -184,6 +198,7 @@ function Dashboard() {
     )
     .slice(0, 10);
 
+  // Format dates
   const formatDate = value => {
     const date = new Date(value);
 
@@ -192,9 +207,10 @@ function Dashboard() {
       : date.toLocaleString();
   };
 
+  // Analytics card section
   const section = (title, children) =>
     h('section',
-      { className: 'bg-white rounded-lg shadow p-6 mb-8' },
+      { className: 'bg-white rounded-lg shadow p-6 h-full' },
       h('h2', { className: 'text-xl font-bold mb-6' }, title),
       children
     );
@@ -202,6 +218,7 @@ function Dashboard() {
   return h('main',
     { className: 'min-h-screen bg-gray-100 p-8' },
 
+    // Dashboard heading
     h('h1',
       { className: 'text-3xl font-bold mb-2' },
       'Call Analytics Dashboard'
@@ -212,9 +229,16 @@ function Dashboard() {
       'Analysis of call records and performance'
     ),
 
-    // KPI cards
+    // Five KPI cards
     h('div',
-      { className: 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8' },
+      {
+        className:
+          'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 mb-8',
+        style: {
+          rowGap: '32px',
+          columnGap: '32px'
+        }
+      },
 
       ...metrics.map(([label, value]) =>
         h(Card,
@@ -226,173 +250,242 @@ function Dashboard() {
             )
           ),
           h(CardContent, null,
-            h('p',
-              { className: 'text-2xl font-bold' },
-              value
-            )
+            h('p', { className: 'text-2xl font-bold' }, value)
           )
         )
       )
     ),
 
-    // Duration analytics
-    section('Call Duration Analytics',
-      h(React.Fragment, null,
+    // Four analytics cards
+    h('div',
+      {
+        className: 'grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8',
+        style: {
+          rowGap: '32px',
+          columnGap: '32px'
+        }
+      },
 
-        h('div',
-          { className: 'grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6' },
+      // Card 1: Duration analytics
+      section('Call Duration Analytics',
+        h(React.Fragment, null,
 
-          ...[
-            ['Shortest Call', shortestCall + ' s'],
-            ['Average Duration', Math.round(averageDuration) + ' s'],
-            ['Longest Call', longestCall + ' s']
-          ].map(([label, value]) =>
-            h('div',
-              { key: label, className: 'bg-gray-50 rounded-lg p-4' },
-              h('p', { className: 'text-gray-500 text-sm' }, label),
-              h('p', { className: 'text-2xl font-bold mt-2' }, value)
-            )
-          )
-        ),
+          h('div',
+            { className: 'grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6' },
 
-        h('div', { style: { width: '100%', height: 300 } },
-          h(ResponsiveContainer, { width: '100%', height: '100%' },
-            h(BarChart, { data: durationData },
-              h(XAxis, { dataKey: 'name' }),
-              h(YAxis, { unit: ' s' }),
-              h(Tooltip),
-              h(Bar, {
-                dataKey: 'seconds',
-                fill: '#6366f1',
-                radius: [5, 5, 0, 0]
-              })
-            )
-          )
-        )
-      )
-    ),
-
-    // Activity timeline
-    section('Call Activity Timeline',
-      h('div', { style: { width: '100%', height: 350 } },
-        h(ResponsiveContainer, { width: '100%', height: '100%' },
-          h(LineChart, { data: activityData },
-            h(CartesianGrid, { strokeDasharray: '3 3' }),
-            h(XAxis, { dataKey: 'hour' }),
-            h(YAxis, { allowDecimals: false }),
-            h(Tooltip),
-            h(Line, {
-              type: 'monotone',
-              dataKey: 'calls',
-              stroke: '#6366f1',
-              strokeWidth: 2
-            })
-          )
-        )
-      )
-    ),
-
-    // Calls by city
-    section('Calls by City',
-      h('div', { style: { width: '100%', height: 450 } },
-        h(ResponsiveContainer, { width: '100%', height: '100%' },
-          h(BarChart,
-            {
-              data: cityCallData,
-              layout: 'vertical',
-              margin: { left: 30, right: 20 }
-            },
-            h(CartesianGrid, { strokeDasharray: '3 3' }),
-            h(XAxis, { type: 'number', allowDecimals: false }),
-            h(YAxis, {
-              type: 'category',
-              dataKey: 'city',
-              width: 130
-            }),
-            h(Tooltip),
-            h(Bar, { dataKey: 'count', fill: '#10b981' })
-          )
-        )
-      )
-    ),
-
-    // Cost analytics
-    section('Call Cost Analytics',
-      h(React.Fragment, null,
-
-        h('div', { className: 'bg-gray-50 rounded-lg p-4 mb-6' },
-          h('p', { className: 'text-gray-500 text-sm' },
-            'Average Cost per Call'
-          ),
-          h('p', { className: 'text-2xl font-bold mt-2' },
-            '$' + averageCost.toFixed(2)
-          )
-        ),
-
-        h('h3', { className: 'font-semibold mb-4' },
-          'Total Cost by City'
-        ),
-
-        h('div', { style: { width: '100%', height: 350 } },
-          h(ResponsiveContainer, { width: '100%', height: '100%' },
-            h(BarChart, { data: costData },
-              h(XAxis, { dataKey: 'city' }),
-              h(YAxis, {}),
-              h(Tooltip, {
-                formatter: value => '$' + Number(value).toFixed(2)
-              }),
-              h(Bar, {
-                dataKey: 'cost',
-                fill: '#3b82f6',
-                radius: [5, 5, 0, 0]
-              })
-            )
-          )
-        )
-      )
-    ),
-
-    // Recent call logs
-    section('Recent Call Logs',
-      h('div',
-        { className: 'overflow-x-auto' },
-
-        h(Table, null,
-
-          h(TableHeader, null,
-            h(TableRow, null,
-              ...[
-                'Caller Name',
-                'Caller Number',
-                'Receiver Number',
-                'City',
-                'Duration',
-                'Cost',
-                'Start Time'
-              ].map(label =>
-                h(TableHead, { key: label }, label)
+            ...[
+              ['Shortest Call', shortestCall + ' s'],
+              ['Average Duration', Math.round(averageDuration) + ' s'],
+              ['Longest Call', longestCall + ' s']
+            ].map(([label, value]) =>
+              h('div',
+                { key: label, className: 'bg-gray-50 rounded-lg p-4' },
+                h('p', { className: 'text-gray-500 text-sm' }, label),
+                h('p', { className: 'text-2xl font-bold mt-2' }, value)
               )
             )
           ),
 
-          h(TableBody, null,
+          h('div', { style: { width: '100%', height: 1800 } },
+            h(ResponsiveContainer, { width: '100%', height: '100%' },
+              h(BarChart, { data: durationData },
+                h(XAxis, {
+                  dataKey: 'name',
+                  tick: axisTick,
+                  tickSize: 12
+                }),
+                h(YAxis, {
+                  unit: ' s',
+                  tick: axisTick,
+                  tickSize: 12,
+                  width: 120
+                }),
+                h(Tooltip),
+                h(Bar, {
+                  dataKey: 'seconds',
+                  fill: '#6366f1',
+                  radius: [5, 5, 0, 0]
+                })
+              )
+            )
+          )
+        )
+      ),
 
-            ...recentCalls.map(call =>
-              h(TableRow,
-                { key: call.id },
+      // Card 2: Activity timeline
+      section('Call Activity Timeline',
+        h('div', { style: { width: '100%', height: 1800 } },
+          h(ResponsiveContainer, { width: '100%', height: '100%' },
+            h(LineChart, { data: activityData },
+              h(CartesianGrid, { strokeDasharray: '3 3' }),
+              h(XAxis, {
+                dataKey: 'hour',
+                tick: axisTick,
+                tickSize: 12
+              }),
+              h(YAxis, {
+                allowDecimals: false,
+                tick: axisTick,
+                tickSize: 12,
+                width: 120
+              }),
+              h(Tooltip),
+              h(Line, {
+                type: 'monotone',
+                dataKey: 'calls',
+                stroke: '#6366f1',
+                strokeWidth: 2
+              })
+            )
+          )
+        )
+      ),
 
-                h(TableCell, null, call.callerName || 'Unknown'),
-                h(TableCell, null, call.callerNumber || 'Unknown'),
-                h(TableCell, null, call.receiverNumber || 'Unknown'),
-                h(TableCell, null, call.city || 'Unknown'),
-                h(TableCell, null,
-                  Number(call.callDuration || 0) + ' s'
-                ),
-                h(TableCell, null,
-                  '$' + Number(call.callCost || 0).toFixed(2)
-                ),
-                h(TableCell, null,
-                  formatDate(call.callStartTime)
+      // Card 3: Calls by city
+      section('Calls by City',
+        h('div', { style: { width: '100%', height: 1800 } },
+          h(ResponsiveContainer, { width: '100%', height: '100%' },
+            h(BarChart,
+              {
+                data: cityCallData,
+                layout: 'vertical',
+                margin: { left: 30, right: 20 }
+              },
+              h(CartesianGrid, { strokeDasharray: '3 3' }),
+              h(XAxis, {
+                type: 'number',
+                allowDecimals: false,
+                tick: axisTick,
+                tickSize: 12
+              }),
+              h(YAxis, {
+                type: 'category',
+                dataKey: 'city',
+                width: 300,
+                tick: axisTick,
+                tickSize: 12
+              }),
+              h(Tooltip),
+              h(Bar, { dataKey: 'count', fill: '#10b981' })
+            )
+          )
+        )
+      ),
+
+      // Card 4: Cost analytics
+      section('Call Cost Analytics',
+        h(React.Fragment, null,
+
+          h('div', { className: 'bg-gray-50 rounded-lg p-4 mb-6' },
+            h('p', { className: 'text-gray-500 text-sm' },
+              'Average Cost per Call'
+            ),
+            h('p', { className: 'text-2xl font-bold mt-2' },
+              '$' + averageCost.toFixed(2)
+            )
+          ),
+
+          h('h3', { className: 'font-semibold mb-4' },
+            'Total Cost by City'
+          ),
+
+          h('div', { style: { width: '100%', height: 1800 } },
+            h(ResponsiveContainer, { width: '100%', height: '100%' },
+              h(BarChart, { data: costData },
+                h(XAxis, {
+                  dataKey: 'city',
+                  tick: axisTick,
+                  tickSize: 12
+                }),
+                h(YAxis, {
+                  tick: axisTick,
+                  tickSize: 12,
+                  width: 150
+                }),
+                h(Tooltip, {
+                  formatter: value => '$' + Number(value).toFixed(2)
+                }),
+                h(Bar, {
+                  dataKey: 'cost',
+                  fill: '#3b82f6',
+                  radius: [5, 5, 0, 0]
+                })
+              )
+            )
+          )
+        )
+      )
+    ),
+
+    // Recent Call Logs card
+    h(Card,
+      { className: 'mt-8 mb-8' },
+
+      h(CardHeader, null,
+        h(CardTitle,
+          { className: 'text-2xl font-bold' },
+          'Recent Call Logs'
+        )
+      ),
+
+      h(CardContent, null,
+        h('div',
+          { className: 'overflow-x-auto' },
+
+          h(Table, null,
+
+            h(TableHeader, null,
+              h(TableRow, null,
+                ...[
+                  'Caller Name',
+                  'Caller Number',
+                  'Receiver Number',
+                  'City',
+                  'Duration',
+                  'Cost',
+                  'Start Time'
+                ].map(label =>
+                  h(TableHead,
+                    {
+                      key: label,
+                      style: {
+                        ...tableTextStyle,
+                        fontWeight: 700,
+                        whiteSpace: 'nowrap'
+                      }
+                    },
+                    label
+                  )
+                )
+              )
+            ),
+
+            h(TableBody, null,
+
+              ...recentCalls.map(call =>
+                h(TableRow,
+                  { key: call.id },
+
+                  ...[
+                    call.callerName || 'Unknown',
+                    call.callerNumber || 'Unknown',
+                    call.receiverNumber || 'Unknown',
+                    call.city || 'Unknown',
+                    Number(call.callDuration || 0) + ' s',
+                    '$' + Number(call.callCost || 0).toFixed(2),
+                    formatDate(call.callStartTime)
+                  ].map((value, index) =>
+                    h(TableCell,
+                      {
+                        key: index,
+                        style: {
+                          ...tableTextStyle,
+                          whiteSpace: 'nowrap'
+                        }
+                      },
+                      value
+                    )
+                  )
                 )
               )
             )
